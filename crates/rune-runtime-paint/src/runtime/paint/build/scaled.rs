@@ -40,6 +40,7 @@ pub use crate::runtime::paint::ScaledPaint;
 fn grayscale_twin(mode: crate::text::FontSmoothing) -> Option<crate::text::FontSmoothing> {
     match mode {
         crate::text::FontSmoothing::WindfoilRgb => Some(crate::text::FontSmoothing::WindfoilChromium),
+        crate::text::FontSmoothing::HintedRgb => Some(crate::text::FontSmoothing::Hinted),
         crate::text::FontSmoothing::ClearType => Some(crate::text::FontSmoothing::DirectWrite),
         _ => None,
     }

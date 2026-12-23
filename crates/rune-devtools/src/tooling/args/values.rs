@@ -216,6 +216,7 @@ fn parse_dimensions(flag: &str, v: &str) -> Result<(f32, f32), String> {
         ("on", Fs::On), ("off", Fs::Off), ("windfoil", Fs::Windfoil),
         ("windfoil-chromium", Fs::WindfoilChromium), ("windfoilchromium", Fs::WindfoilChromium),
         ("windfoil-rgb", Fs::WindfoilRgb), ("windfoilrgb", Fs::WindfoilRgb),
+        ("hinted-rgb", Fs::HintedRgb), ("hintedrgb", Fs::HintedRgb),
         ("slug", Fs::Slug), ("hinted-gpu", Fs::HintedGpu), ("hintedgpu", Fs::HintedGpu),
         ("hinted", Fs::Hinted), ("direct-write", Fs::DirectWrite), ("directwrite", Fs::DirectWrite),
         ("clear-type", Fs::ClearType), ("cleartype", Fs::ClearType),

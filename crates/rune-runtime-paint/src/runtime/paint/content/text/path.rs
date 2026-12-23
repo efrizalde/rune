@@ -10,6 +10,7 @@ fn grayscale_twin(mode: crate::text::FontSmoothing) -> Option<crate::text::FontS
         crate::text::FontSmoothing::WindfoilRgb => {
             Some(crate::text::FontSmoothing::WindfoilChromium)
         }
+        crate::text::FontSmoothing::HintedRgb => Some(crate::text::FontSmoothing::Hinted),
         crate::text::FontSmoothing::ClearType => Some(crate::text::FontSmoothing::DirectWrite),
         _ => None,
     }

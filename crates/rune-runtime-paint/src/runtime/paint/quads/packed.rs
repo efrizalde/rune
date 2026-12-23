@@ -445,7 +445,8 @@ fn intern_style(
         | FontSmoothing::Slug
         | FontSmoothing::HintedGpu
         | FontSmoothing::Hinted
-        | FontSmoothing::WindfoilRgb => Some(true),
+        | FontSmoothing::WindfoilRgb
+        | FontSmoothing::HintedRgb => Some(true),
         FontSmoothing::DirectWrite | FontSmoothing::ClearType => Some(text.direct_write()),
         FontSmoothing::On | FontSmoothing::Off => Some(false),
         _ => None,

@@ -264,6 +264,11 @@ pub enum FontSmoothing {
     /// blended channel by channel (dual-source blending), as ClearType draws. Inside layers, and
     /// where the GPU can't blend that way, it draws as `WindfoilChromium`.
     WindfoilRgb,
+    /// `Hinted` per subpixel: the light-autohinted outline on whole-pixel pens, with
+    /// `WindfoilRgb`'s per-subpixel box coverage blended channel by channel. Inside layers,
+    /// and where the GPU can't blend that way, it draws as `Hinted`. (koko-rune fork:
+    /// Chromium-on-Linux LCD text, which `WindfoilRgb`'s unhinted quarter-pixel pens miss.)
+    HintedRgb,
     /// Windows only: DirectWrite's ClearType (`CLEARTYPE_3x1`, Skia's gamma per channel),
     /// blended channel by channel, as Chromium draws text on an opaque background. Inside layers,
     /// and where the GPU can't blend that way, it draws as `DirectWrite`.
@@ -361,6 +366,7 @@ impl FontSmoothing {
             FontSmoothing::HintedGpu => chromium(Coverage::Box, OutlineHint::Auto, false),
             FontSmoothing::Hinted => chromium(Coverage::Box, OutlineHint::Auto, true),
             FontSmoothing::WindfoilRgb => chromium(Coverage::Rgb, OutlineHint::DirectWrite, false),
+            FontSmoothing::HintedRgb => chromium(Coverage::Rgb, OutlineHint::Auto, true),
             FontSmoothing::On | FontSmoothing::Off | FontSmoothing::DirectWrite | FontSmoothing::ClearType => return None,
         })
     }
@@ -375,6 +381,7 @@ impl FontSmoothing {
             FontSmoothing::HintedGpu => 3,
             FontSmoothing::Hinted => 4,
             FontSmoothing::WindfoilRgb => 5,
+            FontSmoothing::HintedRgb => 6,
             FontSmoothing::On | FontSmoothing::Off | FontSmoothing::DirectWrite | FontSmoothing::ClearType => return None,
         };
         Some(WINDFOIL_KEY | n)
@@ -383,7 +390,7 @@ impl FontSmoothing {
     /// Whether it draws subpixel masks, three coverages a pixel.
     #[doc(hidden)]
     pub fn lcd(self) -> bool {
-        matches!(self, FontSmoothing::WindfoilRgb | FontSmoothing::ClearType)
+        matches!(self, FontSmoothing::WindfoilRgb | FontSmoothing::HintedRgb | FontSmoothing::ClearType)
     }
 
     /// What a subpixel mode draws as while subpixel text can't draw here (`lcd_ok` false): its
@@ -392,6 +399,7 @@ impl FontSmoothing {
     pub fn drawn(self, lcd_ok: bool) -> FontSmoothing {
         match self {
             FontSmoothing::WindfoilRgb if !lcd_ok => FontSmoothing::WindfoilChromium,
+            FontSmoothing::HintedRgb if !lcd_ok => FontSmoothing::Hinted,
             FontSmoothing::ClearType if !lcd_ok => FontSmoothing::DirectWrite,
             mode => mode,
         }
@@ -454,13 +462,14 @@ pub enum SmoothingSupport {
 
 impl FontSmoothing {
     /// Every mode, in the order a setting lists them.
-    pub const ALL: [FontSmoothing; 10] = [
+    pub const ALL: [FontSmoothing; 11] = [
         FontSmoothing::Windfoil,
         FontSmoothing::WindfoilChromium,
         FontSmoothing::Slug,
         FontSmoothing::WindfoilRgb,
         FontSmoothing::HintedGpu,
         FontSmoothing::Hinted,
+        FontSmoothing::HintedRgb,
         FontSmoothing::DirectWrite,
         FontSmoothing::ClearType,
         FontSmoothing::On,
@@ -476,7 +485,7 @@ impl FontSmoothing {
             match self {
                 FontSmoothing::DirectWrite if !cfg!(target_os = "windows") => SmoothingSupport::No("DirectWrite is Windows only"),
                 FontSmoothing::ClearType if !cfg!(target_os = "windows") => SmoothingSupport::No("ClearType is Windows only"),
-                FontSmoothing::WindfoilRgb | FontSmoothing::ClearType if no_dual || outlines_out => {
+                FontSmoothing::WindfoilRgb | FontSmoothing::HintedRgb | FontSmoothing::ClearType if no_dual || outlines_out => {
                     SmoothingSupport::Fallback("This GPU can't blend subpixel text (dual-source blending), so it draws grayscale")
                 }
                 FontSmoothing::Slug if outlines_out => SmoothingSupport::No("Slug draws on the GPU, and this renderer can't build its shader"),

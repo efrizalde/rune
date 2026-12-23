@@ -475,6 +475,7 @@ fn smoothing_from_key_tag(tag: u8) -> Option<FontSmoothing> {
         3 => FontSmoothing::HintedGpu,
         4 => FontSmoothing::Hinted,
         5 => FontSmoothing::WindfoilRgb,
+        6 => FontSmoothing::HintedRgb,
         _ => return None,
     })
 }
