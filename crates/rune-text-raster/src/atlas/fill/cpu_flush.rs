@@ -152,7 +152,7 @@ impl Atlas {
                 };
                 if let Residency::Pending(g, fill) = *entry
                     && usize::from(g.page) == page
-                    && (all || fill.is_lcd_bgr())
+                    && (all || fill.is_cpu_only_lcd())
                 {
                     if !outlines.has_cpu_record(fill.record, fill.hint) {
                         s.evicted.push(key);

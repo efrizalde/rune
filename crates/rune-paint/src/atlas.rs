@@ -19,6 +19,17 @@ pub const COVERAGE_LCD_RGB: u32 = 3;
 #[doc(hidden)]
 pub const COVERAGE_LCD_BGR: u32 = 5;
 
+/// Coverage mode for filtered RGB LCD atlas masks (koko-rune fork: 3 texels per pixel, box
+/// centres offset ±0.3px). Filled on the CPU only, like BGR: the GPU fill shader's texel
+/// grid is anchored to the page, and the ±0.3 grid is not page-translation invariant, so
+/// only the CPU fill (anchored to the mask) writes these exactly.
+#[doc(hidden)]
+pub const COVERAGE_LCD_RGB_FILTERED: u32 = 8;
+
+/// [`COVERAGE_LCD_RGB_FILTERED`] in BGR order, outer R/B swapped by the CPU fill.
+#[doc(hidden)]
+pub const COVERAGE_LCD_BGR_FILTERED: u32 = 9;
+
 /// Texels per row of the GPU Windfoil outline store texture (`Rgba32Uint`).
 #[doc(hidden)]
 pub const OUTLINE_WIDTH: u32 = 1024;
@@ -49,7 +60,20 @@ impl Fill {
     /// Whether this fill writes a 3-texel-per-pixel horizontal LCD subpixel mask (RGB or BGR).
     #[inline]
     pub const fn is_lcd(self) -> bool {
-        self.coverage == COVERAGE_LCD_RGB || self.coverage == COVERAGE_LCD_BGR
+        matches!(
+            self.coverage,
+            COVERAGE_LCD_RGB | COVERAGE_LCD_BGR | COVERAGE_LCD_RGB_FILTERED | COVERAGE_LCD_BGR_FILTERED
+        )
+    }
+
+    /// Whether this fill is written by the CPU only (BGR and filtered LCD masks), never by
+    /// the GPU `FillPass`.
+    #[inline]
+    pub const fn is_cpu_only_lcd(self) -> bool {
+        matches!(
+            self.coverage,
+            COVERAGE_LCD_BGR | COVERAGE_LCD_RGB_FILTERED | COVERAGE_LCD_BGR_FILTERED
+        )
     }
 
     /// Whether this fill writes a BGR-swapped 3-texel-per-pixel horizontal LCD subpixel mask.

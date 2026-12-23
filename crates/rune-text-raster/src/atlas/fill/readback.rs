@@ -41,14 +41,22 @@ impl Atlas {
         }
         let need = (w as usize).checked_mul(h as usize)?;
         if let Some(o) = quad.outline {
-            let lcd = o.coverage == 3;
+            // Outline coverage 2/4 (RGB/BGR) and 6/7 (filtered) are LCD; their masks fill
+            // as coverage 3/5/8/9 (three texels a pixel).
+            let lcd = matches!(o.coverage, 2 | 4 | 6 | 7);
             let fill = Fill {
                 record: o.record,
                 hint: o.hint,
                 scale: o.scale,
                 radius: o.radius,
                 pen: [if lcd { (o.pen[0] - quad.rect[0]) * 3.0 } else { o.pen[0] - quad.rect[0] }, o.pen[1] - quad.rect[1]],
-                coverage: o.coverage,
+                coverage: match o.coverage {
+                    2 => super::COVERAGE_LCD_RGB,
+                    4 => super::COVERAGE_LCD_BGR,
+                    6 => super::COVERAGE_LCD_RGB_FILTERED,
+                    7 => super::COVERAGE_LCD_BGR_FILTERED,
+                    c => c,
+                },
             };
             return Some((fill, [0, 0], if lcd { w * 3 } else { w }, h, lcd, w, need));
         }

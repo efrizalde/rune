@@ -550,6 +550,8 @@ struct MaskX {
     w: u32,
     h: u32,
     subpixel: bool,
+    /// Filtered LCD: box centres at ±0.3px from the pixel centre, not ±1/3.
+    filtered: bool,
 }
 
 /// A mask's texels from its rows ([`rows_in`]): `w` wide, its top-left texel at x `at_x` on its
@@ -558,10 +560,14 @@ struct MaskX {
 fn texels_in<L: Lanes>(
     s: &mut Scratch, coverage: u32, pen_x: f32, at_x: u32, w: u32, h: u32, out: &mut Vec<u8>, census: Option<&mut Census>,
 ) {
-    let is_bgr = coverage == crate::atlas::fill::COVERAGE_LCD_BGR;
-    let subpixel = is_bgr || coverage == crate::atlas::fill::COVERAGE_LCD_RGB;
+    use crate::atlas::fill::{
+        COVERAGE_LCD_BGR, COVERAGE_LCD_BGR_FILTERED, COVERAGE_LCD_RGB, COVERAGE_LCD_RGB_FILTERED,
+    };
+    let is_bgr = matches!(coverage, COVERAGE_LCD_BGR | COVERAGE_LCD_BGR_FILTERED);
+    let filtered = matches!(coverage, COVERAGE_LCD_RGB_FILTERED | COVERAGE_LCD_BGR_FILTERED);
+    let subpixel = is_bgr || filtered || coverage == COVERAGE_LCD_RGB;
     let start = out.len();
-    texels_in_lanes::<L>(s, MaskX { pen_x, at_x, w, h, subpixel }, out, census);
+    texels_in_lanes::<L>(s, MaskX { pen_x, at_x, w, h, subpixel, filtered }, out, census);
     if is_bgr {
         crate::raster::subpixel::swap_lcd_bgr(&mut out[start..]);
     }
@@ -573,7 +579,7 @@ fn texels_in<L: Lanes>(
 pub fn texels_in_mode<L: Lanes, const SUBPIXEL: bool>(
     s: &mut Scratch, pen_x: f32, at_x: u32, w: u32, h: u32, out: &mut Vec<u8>, census: Option<&mut Census>,
 ) {
-    texels_in_lanes::<L>(s, MaskX { pen_x, at_x, w, h, subpixel: SUBPIXEL }, out, census);
+    texels_in_lanes::<L>(s, MaskX { pen_x, at_x, w, h, subpixel: SUBPIXEL, filtered: false }, out, census);
 }
 
 #[inline(never)]
@@ -584,7 +590,7 @@ fn texels_in_lanes<L: Lanes>(
     mut census: Option<&mut Census>,
 ) {
     let hw = 0.5f32;
-    let (at_x, w, h, subpixel) = (mask.at_x, mask.w, mask.h, mask.subpixel);
+    let (at_x, w, h, subpixel, filtered) = (mask.at_x, mask.w, mask.h, mask.subpixel, mask.filtered);
     let pen = at_x as f32 + mask.pen_x;
     // A texel's x from the pen (x / 1 is x exactly: only a subpixel mask divides).
     let lx_dx = |col: u32| (at_x + col) as f32 + 0.5 - pen;
@@ -614,7 +620,14 @@ fn texels_in_lanes<L: Lanes>(
         for g in 0..groups {
             let c0 = (g * L::N) as u32;
             let lanes = (w - c0).min(L::N as u32) as usize;
-            let lxs: [f32; MAX_LANES] = if subpixel {
+            let lxs: [f32; MAX_LANES] = if filtered {
+                // ±0.3px centres: the ±1/3 centre pulled 1/30px toward the pixel centre,
+                // anchored to the mask's own texels (channel = col % 3).
+                std::array::from_fn(|k| {
+                    let col = c0 + k.min(lanes - 1) as u32;
+                    lx_dx(col) / 3.0 - (col % 3) as f32 / 30.0 + 1.0 / 30.0
+                })
+            } else if subpixel {
                 std::array::from_fn(|k| lx_dx(c0 + k.min(lanes - 1) as u32) / 3.0)
             } else {
                 std::array::from_fn(|k| lx_dx(c0 + k.min(lanes - 1) as u32))

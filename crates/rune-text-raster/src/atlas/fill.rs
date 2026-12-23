@@ -21,7 +21,9 @@ use super::MAX_OVERFLOW_PAGES;
 use crate::*;
 use rune_core::machine::Effects;
 
-#[doc(hidden)] pub use rune_paint::atlas::{COVERAGE_LCD_BGR, COVERAGE_LCD_RGB};
+#[doc(hidden)] pub use rune_paint::atlas::{
+    COVERAGE_LCD_BGR, COVERAGE_LCD_BGR_FILTERED, COVERAGE_LCD_RGB, COVERAGE_LCD_RGB_FILTERED,
+};
 pub use rune_paint::atlas::{Fill, QueuedFill};
 
 /// Tracks the CoreGraphics [`crate::ApplePipeline`] that rasterized GPU-filled Windfoil masks
@@ -428,14 +430,14 @@ impl Atlas {
                         // Never fabricate an all-zero CPU mask when the outline record was already
                         // dropped from CPU texels: keep GPU-fillable entries pending for
                         // `FillPass`, and evict CPU-only BGR entries so they re-extract cleanly.
-                        if fill.is_lcd_bgr() {
+                        if fill.is_cpu_only_lcd() {
                             evicted.push(key);
                         } else {
                             deferred.push((page, key));
                         }
                         continue;
                     }
-                    if !cpu_only && fill.is_lcd_bgr() {
+                    if !cpu_only && fill.is_cpu_only_lcd() {
                         // GPU `FillPass` does not render BGR subpixel coverage: evict unbacked
                         // pending entries so they re-extract instead of remaining queued forever.
                         evicted.push(key);

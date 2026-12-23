@@ -29,7 +29,8 @@ mod spatial;
 pub mod subtree_capture;
 
 pub use atlas::{
-    ATLAS_SIZE, AtlasCpuResidency, COVERAGE_LCD_BGR, COVERAGE_LCD_RGB, Fill, FillDriftSource,
+    ATLAS_SIZE, AtlasCpuResidency, COVERAGE_LCD_BGR, COVERAGE_LCD_BGR_FILTERED, COVERAGE_LCD_RGB,
+    COVERAGE_LCD_RGB_FILTERED, Fill, FillDriftSource,
     GlyphAtlas, OUTLINE_MIN_ROWS, OUTLINE_WIDTH, OutlineBacking, OutlineSupport, OutlineSurface,
     QueuedFill, ResidentTileEntry, dual_source_state, is_fill_bench_recording, note_dual_source,
     with_dual_source_for_test,

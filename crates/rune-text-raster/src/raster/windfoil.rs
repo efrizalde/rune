@@ -364,18 +364,25 @@ impl RasterState {
         let fill = Fill { record: g.record, hint, scale: o.scale, radius, pen: [phase_x - left, shift_y - top], coverage: o.coverage };
         let lcd = smoothing.lcd();
         let bgr = lcd && self.subpixel_order().is_bgr();
+        let filtered = o.coverage == coretext_match::Coverage::RgbFiltered as u32
+            || o.coverage == coretext_match::Coverage::BgrFiltered as u32;
         let (texels, fill) = if lcd {
-            let coverage = if bgr {
-                crate::atlas::fill::COVERAGE_LCD_BGR
-            } else {
-                crate::atlas::fill::COVERAGE_LCD_RGB
+            use crate::atlas::fill::{
+                COVERAGE_LCD_BGR, COVERAGE_LCD_BGR_FILTERED, COVERAGE_LCD_RGB,
+                COVERAGE_LCD_RGB_FILTERED,
+            };
+            let coverage = match (filtered, bgr) {
+                (true, true) => COVERAGE_LCD_BGR_FILTERED,
+                (true, false) => COVERAGE_LCD_RGB_FILTERED,
+                (false, true) => COVERAGE_LCD_BGR,
+                (false, false) => COVERAGE_LCD_RGB,
             };
             (3, Fill { pen: [fill.pen[0] * 3.0, fill.pen[1]], coverage, ..fill })
         } else {
             (1, fill)
         };
         let support = atlas.outlines.support();
-        if support == outline::Support::MasksOnly || (support.queues_fills() && !bgr) {
+        if support == outline::Support::MasksOnly || (support.queues_fills() && !bgr && !filtered) {
             // A subpixel mask is three texels a pixel, each one subpixel's box (coverage 3 RGB;
             // coverage 5 BGR under CPU `MasksOnly` so parallel `fill_masks` swaps R/B off-thread).
             let reserved = atlas.reserve(key, w as u32 * texels, h as u32, (left + nudge) as i32, -top as i32, fill);
@@ -449,6 +456,8 @@ impl RasterState {
         // (mode 4: +1/3, 0, -1/3), keeping moving outline glyphs matched with BGR atlas masks.
         if cov == coretext_match::Coverage::Rgb as u32 && self.subpixel_order().is_bgr() {
             coretext_match::Coverage::Bgr as u32
+        } else if cov == coretext_match::Coverage::RgbFiltered as u32 && self.subpixel_order().is_bgr() {
+            coretext_match::Coverage::BgrFiltered as u32
         } else {
             cov
         }

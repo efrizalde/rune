@@ -264,10 +264,12 @@ pub enum FontSmoothing {
     /// blended channel by channel (dual-source blending), as ClearType draws. Inside layers, and
     /// where the GPU can't blend that way, it draws as `WindfoilChromium`.
     WindfoilRgb,
-    /// `Hinted` per subpixel: the light-autohinted outline on whole-pixel pens, with
-    /// `WindfoilRgb`'s per-subpixel box coverage blended channel by channel. Inside layers,
-    /// and where the GPU can't blend that way, it draws as `Hinted`. (koko-rune fork:
-    /// Chromium-on-Linux LCD text, which `WindfoilRgb`'s unhinted quarter-pixel pens miss.)
+    /// GPUI's Linux text (koko-rune fork, matching koko v1's refs): the light-autohinted
+    /// outline on quarter-pixel pens (GPUI's four subpixel variants), per-subpixel box
+    /// coverage about centres offset by ±0.3px instead of ±1/3 (swash/zeno's filtered
+    /// LCD), blended channel by channel through GPUI's gamma/contrast curve
+    /// (`coverage_exponent`). Inside layers, and where the GPU can't blend that way, it
+    /// draws as `Hinted`.
     HintedRgb,
     /// Windows only: DirectWrite's ClearType (`CLEARTYPE_3x1`, Skia's gamma per channel),
     /// blended channel by channel, as Chromium draws text on an opaque background. Inside layers,
@@ -366,7 +368,7 @@ impl FontSmoothing {
             FontSmoothing::HintedGpu => chromium(Coverage::Box, OutlineHint::Auto, false),
             FontSmoothing::Hinted => chromium(Coverage::Box, OutlineHint::Auto, true),
             FontSmoothing::WindfoilRgb => chromium(Coverage::Rgb, OutlineHint::DirectWrite, false),
-            FontSmoothing::HintedRgb => chromium(Coverage::Rgb, OutlineHint::Auto, true),
+            FontSmoothing::HintedRgb => chromium(Coverage::RgbFiltered, OutlineHint::Auto, false),
             FontSmoothing::On | FontSmoothing::Off | FontSmoothing::DirectWrite | FontSmoothing::ClearType => return None,
         })
     }
@@ -431,6 +433,11 @@ pub enum Coverage {
     /// The box over each subpixel in BGR order: three coverages a pixel with flipped horizontal
     /// subpixel offsets (`+1/3, 0, -1/3`).
     Bgr = 4,
+    /// Filtered LCD (koko-rune fork): the pixel-wide box about subpixel centres offset by
+    /// ±0.3px in RGB order, as swash/zeno rasterises for GPUI.
+    RgbFiltered = 6,
+    /// [`Coverage::RgbFiltered`] in BGR order (`+0.3, 0, -0.3`).
+    BgrFiltered = 7,
 }
 
 /// What moves an outline onto the pixel grid before its coverage.

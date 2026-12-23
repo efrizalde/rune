@@ -271,7 +271,8 @@ var<private> lcd_cov: vec4<f32>;
 // A glyph instance drawn from its outline (`text::Outline`): radii = pen, scale, zoom; border =
 // record, hint, radius, coverage (0: Windfoil's box, 1: Slug's rays, 2: Windfoil's box about
 // each subpixel in RGB order, 3: one subpixel per texel, filling a subpixel mask three texels a
-// pixel, 4: Windfoil's box about each subpixel in BGR order). Rest px, y up, a device pixel
+// pixel, 4: Windfoil's box about each subpixel in BGR order, 6/7: filtered LCD, box centres
+// offset ±0.3px in RGB/BGR order). Rest px, y up, a device pixel
 // 1 / zoom of them across.
 fn outline_glyph(i: Out, screen: vec2<f32>) -> f32 {
     let z = i.radii.w;
@@ -285,8 +286,8 @@ fn outline_glyph(i: Out, screen: vec2<f32>) -> f32 {
     if (mode == 1u) {
         return outline_slug(rec, hint, local, i.radii.z, i.border.z, hw);
     }
-    if ((mode == 2u || mode == 4u) && OUTLINE_SUBPIXEL) {
-        return outline_rgb(rec, hint, local, i.radii.z, i.border.z, hw, mode == 4u);
+    if ((mode == 2u || mode == 4u || mode == 6u || mode == 7u) && OUTLINE_SUBPIXEL) {
+        return outline_rgb(rec, hint, local, i.radii.z, i.border.z, hw, mode == 4u || mode == 7u, mode >= 6u);
     }
     return outline_coverage(rec, hint, local, i.radii.z, i.border.z, hw, hw);
 }
@@ -338,9 +339,10 @@ fn outline_integrate_x(q1x: f32, q2x: f32, q3x: f32, a2y: f32, a1y: f32, ty: vec
 // pixel-wide box about its subpixel's centre (FreeType's light LCD filter, thirds, which keeps
 // the colour fringes faint). Loads the header, hints, bands, curves and y roots once per pixel
 // and accumulates exact (R, G, B) coverages in a single loop.
-fn outline_rgb(rec: u32, hint: u32, local: vec2<f32>, scale: f32, r: f32, hw: f32, bgr: bool) -> f32 {
+fn outline_rgb(rec: u32, hint: u32, local: vec2<f32>, scale: f32, r: f32, hw: f32, bgr: bool, filtered: bool) -> f32 {
     let dir = select(1.0, -1.0, bgr);
-    let third = dir * 2.0 * hw / 3.0;
+    // Filtered LCD (GPUI/swash): centres at ±0.3px, not ±1/3.
+    let third = dir * select(2.0 * hw / 3.0, 0.6 * hw, filtered);
     let xs = vec3<f32>(local.x - third, local.x, local.x + third);
     let min_x = min(xs.x, xs.z);
 

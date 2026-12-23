@@ -10,7 +10,9 @@ use super::{
     CJK_WEIGHT, FaceKind, face_kind, gpu_mask_needs_cg_hint, is_tt_hinted, mask_box,
     outline_hinting, pen_phase, smoothing_from_key_tag,
 };
-use crate::atlas::fill::{COVERAGE_LCD_BGR, COVERAGE_LCD_RGB, Fill};
+use crate::atlas::fill::{
+    COVERAGE_LCD_BGR, COVERAGE_LCD_BGR_FILTERED, COVERAGE_LCD_RGB, COVERAGE_LCD_RGB_FILTERED, Fill,
+};
 use crate::atlas::place::{Face, GLIDE_PHASES, SUBPIXEL_BGR_KEY};
 use crate::atlas::{Atlas, AtlasGlyph, GlyphKey, GlyphQuad};
 use crate::outline::{self, Outline};
@@ -413,10 +415,12 @@ fn reconstruct_gpu_mask_inner(
     };
     if lcd {
         fill.pen[0] *= 3.0;
-        fill.coverage = if key.apple() & SUBPIXEL_BGR_KEY != 0 {
-            COVERAGE_LCD_BGR
-        } else {
-            COVERAGE_LCD_RGB
+        let filtered = look.coverage == coretext_match::Coverage::RgbFiltered;
+        fill.coverage = match (filtered, key.apple() & SUBPIXEL_BGR_KEY != 0) {
+            (true, true) => COVERAGE_LCD_BGR_FILTERED,
+            (true, false) => COVERAGE_LCD_RGB_FILTERED,
+            (false, true) => COVERAGE_LCD_BGR,
+            (false, false) => COVERAGE_LCD_RGB,
         };
     }
     scratch.bytes.clear();

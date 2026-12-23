@@ -111,7 +111,29 @@ pub const LINUX_GAMMA: [f32; 2] = [1.02, 0.83];
 /// Chrome 156: the same ink as CoreText, where the gamma drew light-on-dark text up to 24%
 /// heavier). With smoothing on, CoreText's dilation does that job, and with DirectWrite on
 /// Windows Skia's gamma tables do; coverage is drawn as is.
+/// GPUI's text gamma/contrast as a coverage exponent by text luma (koko-rune fork, for
+/// `HintedRgb`): GPUI's subpixel shader (gamma 1.8 DirectWrite ratios, enhanced contrast
+/// 0.5 scaled by light-on-dark) mapped through its alpha correction at coverage 0.5, the
+/// exponent that reproduces that alpha, the light-text end scaled by 1.15 (measured:
+/// the unscaled fit leaves dark-theme text too heavy against koko v1's refs). Dark
+/// text's edges lighten (gamma-incorrect-target blending), light text's gain ink
+/// (contrast), both far from Skia's Linux curve.
+const GPUI_EXPONENT: [(f32, f32); 5] = [
+    (0.0, 1.346), (0.25, 1.038), (0.5, 0.783), (0.75, 0.854), (1.0, 0.605),
+];
+
 #[doc(hidden)] pub fn coverage_exponent(mode: FontSmoothing, fill: [f32; 4], apple: bool, windows: bool) -> f32 {
+    if mode == FontSmoothing::HintedRgb && fill[3] > 0.0 { // ABLATION B
+        let luma = ((0.30 * fill[0] + 0.59 * fill[1] + 0.11 * fill[2]) / fill[3]).clamp(0.0, 1.0);
+        let mut prev = GPUI_EXPONENT[0];
+        for &(at, exp) in &GPUI_EXPONENT[1..] {
+            if luma <= at {
+                return prev.1 + (exp - prev.1) * (luma - prev.0) / (at - prev.0);
+            }
+            prev = (at, exp);
+        }
+        return prev.1;
+    }
     // DirectWrite masks already carry Skia's gamma for their text's luminance.
     let direct_write = matches!(mode, FontSmoothing::DirectWrite | FontSmoothing::ClearType) && windows;
     // Outline modes with Chromium's weight take its gamma on every OS, as the lab drew them.
