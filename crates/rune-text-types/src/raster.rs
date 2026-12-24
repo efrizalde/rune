@@ -264,8 +264,9 @@ pub enum FontSmoothing {
     /// blended channel by channel (dual-source blending), as ClearType draws. Inside layers, and
     /// where the GPU can't blend that way, it draws as `WindfoilChromium`.
     WindfoilRgb,
-    /// GPUI's Linux text (koko-rune fork, matching koko v1's refs): the light-autohinted
-    /// outline on quarter-pixel pens (GPUI's four subpixel variants), per-subpixel box
+    /// GPUI's Linux text (koko-rune fork, matching koko v1's refs): the unhinted
+    /// outline on quarter-pixel pens (GPUI's four subpixel variants; cosmic-text/swash
+    /// draws GPUI's glyphs unhinted, measured against koko v1's refs), per-subpixel box
     /// coverage about centres offset by ±0.3px instead of ±1/3 (swash/zeno's filtered
     /// LCD), blended channel by channel through GPUI's gamma/contrast curve
     /// (`coverage_exponent`). Inside layers, and where the GPU can't blend that way, it
@@ -368,7 +369,7 @@ impl FontSmoothing {
             FontSmoothing::HintedGpu => chromium(Coverage::Box, OutlineHint::Auto, false),
             FontSmoothing::Hinted => chromium(Coverage::Box, OutlineHint::Auto, true),
             FontSmoothing::WindfoilRgb => chromium(Coverage::Rgb, OutlineHint::DirectWrite, false),
-            FontSmoothing::HintedRgb => chromium(Coverage::RgbFiltered, OutlineHint::Auto, false),
+            FontSmoothing::HintedRgb => chromium(Coverage::RgbFiltered, OutlineHint::None, false),
             FontSmoothing::On | FontSmoothing::Off | FontSmoothing::DirectWrite | FontSmoothing::ClearType => return None,
         })
     }

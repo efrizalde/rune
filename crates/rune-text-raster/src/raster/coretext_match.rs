@@ -115,7 +115,9 @@ pub const LINUX_GAMMA: [f32; 2] = [1.02, 0.83];
 /// `HintedRgb`): GPUI's subpixel shader (gamma 1.8 DirectWrite ratios, enhanced contrast
 /// 0.5 scaled by light-on-dark) mapped through its alpha correction at coverage 0.5, the
 /// exponent that reproduces that alpha, the light-text end scaled by 1.15 (measured:
-/// the unscaled fit leaves dark-theme text too heavy against koko v1's refs). Dark
+/// the unscaled fit leaves dark-theme text too heavy against koko v1's refs) and the
+/// dark-text end by 0.95, fading with luma (measured with unhinted outlines: dark
+/// text on light grounds drew a touch light). Dark
 /// text's edges lighten (gamma-incorrect-target blending), light text's gain ink
 /// (contrast), both far from Skia's Linux curve.
 const GPUI_EXPONENT: [(f32, f32); 5] = [
@@ -123,7 +125,7 @@ const GPUI_EXPONENT: [(f32, f32); 5] = [
 ];
 
 #[doc(hidden)] pub fn coverage_exponent(mode: FontSmoothing, fill: [f32; 4], apple: bool, windows: bool) -> f32 {
-    if mode == FontSmoothing::HintedRgb && fill[3] > 0.0 { // ABLATION B
+    if mode == FontSmoothing::HintedRgb && fill[3] > 0.0 {
         let luma = ((0.30 * fill[0] + 0.59 * fill[1] + 0.11 * fill[2]) / fill[3]).clamp(0.0, 1.0);
         let mut prev = GPUI_EXPONENT[0];
         let mut base = prev.1;
@@ -135,10 +137,7 @@ const GPUI_EXPONENT: [(f32, f32); 5] = [
             prev = (at, exp);
             base = prev.1;
         }
-        // EXPERIMENT (aa-r15, strip before commit): exponent scale knobs.
-        let envf = |k: &str| std::env::var(k).ok().and_then(|v| v.parse::<f32>().ok()).unwrap_or(1.0);
-        return base * envf("KOKO_AA_EXP") * (1.0 + (envf("KOKO_AA_EXP_LIGHT") - 1.0) * luma)
-            * (1.0 + (envf("KOKO_AA_EXP_DARK") - 1.0) * (1.0 - luma));
+        return base * (1.0 - 0.05 * (1.0 - luma));
     }
     // DirectWrite masks already carry Skia's gamma for their text's luminance.
     let direct_write = matches!(mode, FontSmoothing::DirectWrite | FontSmoothing::ClearType) && windows;

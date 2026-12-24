@@ -639,18 +639,6 @@ fn outline_hinting_with(
     ppem: f32,
     gasp_fits: impl FnOnce() -> Option<bool>,
 ) -> Option<outline::Hinting> {
-    // EXPERIMENT (aa-r15, strip before commit): KOKO_AA_HINT overrides HintedRgb hinting.
-    if smoothing == FontSmoothing::HintedRgb {
-        if let Ok(v) = std::env::var("KOKO_AA_HINT") {
-            return Some(match v.as_str() {
-                "tt" => outline::Hinting::TrueType(ppem),
-                "vertical" => outline::Hinting::Vertical(ppem),
-                "mono" => outline::Hinting::Mono(ppem),
-                "none" => outline::Hinting::None,
-                _ => outline::Hinting::Auto(ppem),
-            });
-        }
-    }
     let look = smoothing.look().map(|l| l.hint);
     let hint = if look == Some(coretext_match::OutlineHint::Auto) {
         outline::Hinting::Auto(ppem)

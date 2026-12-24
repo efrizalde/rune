@@ -1,0 +1,1 @@
+- **`FontSmoothing::HintedRgb` now draws unhinted outlines** (was FreeType light autohint), matching how GPUI/cosmic-text rasterises the text this mode reproduces, and its GPUI gamma/contrast exponent gains a 0.95 dark-text-end scale fading with luma. Measured in koko-rune against koko v1 reference frames: Δ8 whole-frame mean over 48 seeded frames 95.5227 → 95.9000.
