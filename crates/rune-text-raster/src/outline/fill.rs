@@ -625,7 +625,10 @@ fn texels_in_lanes<L: Lanes>(
                 // anchored to the mask's own texels (channel = col % 3).
                 std::array::from_fn(|k| {
                     let col = c0 + k.min(lanes - 1) as u32;
-                    lx_dx(col) / 3.0 - (col % 3) as f32 / 30.0 + 1.0 / 30.0
+                    // EXPERIMENT (aa-r15): KOKO_AA_OFFSET overrides ±0.3.
+                    let pull = 1.0 / 3.0
+                        - std::env::var("KOKO_AA_OFFSET").ok().and_then(|v| v.parse::<f32>().ok()).unwrap_or(0.3);
+                    lx_dx(col) / 3.0 - ((col % 3) as f32 - 1.0) * pull
                 })
             } else if subpixel {
                 std::array::from_fn(|k| lx_dx(c0 + k.min(lanes - 1) as u32) / 3.0)

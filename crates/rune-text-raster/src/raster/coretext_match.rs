@@ -126,13 +126,19 @@ const GPUI_EXPONENT: [(f32, f32); 5] = [
     if mode == FontSmoothing::HintedRgb && fill[3] > 0.0 { // ABLATION B
         let luma = ((0.30 * fill[0] + 0.59 * fill[1] + 0.11 * fill[2]) / fill[3]).clamp(0.0, 1.0);
         let mut prev = GPUI_EXPONENT[0];
+        let mut base = prev.1;
         for &(at, exp) in &GPUI_EXPONENT[1..] {
             if luma <= at {
-                return prev.1 + (exp - prev.1) * (luma - prev.0) / (at - prev.0);
+                base = prev.1 + (exp - prev.1) * (luma - prev.0) / (at - prev.0);
+                break;
             }
             prev = (at, exp);
+            base = prev.1;
         }
-        return prev.1;
+        // EXPERIMENT (aa-r15, strip before commit): exponent scale knobs.
+        let envf = |k: &str| std::env::var(k).ok().and_then(|v| v.parse::<f32>().ok()).unwrap_or(1.0);
+        return base * envf("KOKO_AA_EXP") * (1.0 + (envf("KOKO_AA_EXP_LIGHT") - 1.0) * luma)
+            * (1.0 + (envf("KOKO_AA_EXP_DARK") - 1.0) * (1.0 - luma));
     }
     // DirectWrite masks already carry Skia's gamma for their text's luminance.
     let direct_write = matches!(mode, FontSmoothing::DirectWrite | FontSmoothing::ClearType) && windows;
