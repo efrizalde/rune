@@ -261,20 +261,25 @@ pub enum FontSmoothing {
     /// Chromium's text is `DirectWrite`'s.
     Hinted,
     /// `WindfoilChromium` per subpixel: Windfoil's box over each third of a pixel, red to blue,
-    /// blended channel by channel (dual-source blending), as ClearType draws. Inside layers, and
-    /// where the GPU can't blend that way, it draws as `WindfoilChromium`.
+    /// blended channel by channel (dual-source blending), as ClearType draws. Inside layers it
+    /// blends by channel in the CPU painter (exact over opaque layer pixels,
+    /// approximate over transparent ones; the GPU path still draws grayscale in layers), and where the GPU can't blend that way it draws as
+    /// `WindfoilChromium`.
     WindfoilRgb,
     /// GPUI's Linux text (koko-rune fork, matching koko v1's refs): the unhinted
     /// outline on quarter-pixel pens (GPUI's four subpixel variants; cosmic-text/swash
     /// draws GPUI's glyphs unhinted, measured against koko v1's refs), per-subpixel box
     /// coverage about centres offset by ±0.3px instead of ±1/3 (swash/zeno's filtered
     /// LCD), blended channel by channel through GPUI's gamma/contrast curve
-    /// (`coverage_exponent`). Inside layers, and where the GPU can't blend that way, it
-    /// draws as `Hinted`.
+    /// (`coverage_exponent`). Inside layers it blends by channel in the CPU painter (exact over opaque layer
+    /// pixels, approximate over transparent ones; the GPU path still draws grayscale in layers), and where
+    /// the GPU can't blend that way it draws as `Hinted`.
     HintedRgb,
     /// Windows only: DirectWrite's ClearType (`CLEARTYPE_3x1`, Skia's gamma per channel),
-    /// blended channel by channel, as Chromium draws text on an opaque background. Inside layers,
-    /// and where the GPU can't blend that way, it draws as `DirectWrite`.
+    /// blended channel by channel, as Chromium draws text on an opaque background. Inside
+    /// layers it blends by channel only over already-opaque layer pixels (CPU painter; the
+    /// GPU path still draws grayscale in layers), and where the GPU can't blend that way it
+    /// draws as `DirectWrite`.
     ClearType,
 }
 

@@ -375,6 +375,32 @@ impl Painter<'_, '_> {
         *d = f16x4(sanitize_layer_rgba(std::array::from_fn(|ch| c[ch] + d[ch] * k)));
     }
 
+    /// Dual-source LCD blend of premultiplied `c` with per-channel keep factors `1 - k`:
+    /// over the window, and inside non-additive layers against whatever the layer has
+    /// painted so far. Where the layer pixel is opaque this is exact; where it is
+    /// transparent the fringe bakes against nothing and composites with the mask's mean
+    /// alpha, an approximation of blending over the page behind (exact only on opaque
+    /// backgrounds). Additive layers return `false` and the caller draws mean coverage.
+    #[inline]
+    fn put_lcd(&mut self, x: u32, y: u32, c: [f32; 4], k: [f32; 3]) -> bool {
+        if self.depth == 0 {
+            self.surface.blend_lcd(x, y, c, k);
+            return true;
+        }
+        let s = self.slot(x, y);
+        let top = &mut self.layers[self.depth - 1];
+        if top.additive { return false; }
+        let d = &mut top.px[s];
+        let c = f16x4(sanitize_layer_rgba(c));
+        *d = f16x4(sanitize_layer_rgba([
+            c[0] + d[0] * (1.0 - k[0]),
+            c[1] + d[1] * (1.0 - k[1]),
+            c[2] + d[2] * (1.0 - k[2]),
+            c[3] + d[3] * (1.0 - c[3]),
+        ]));
+        true
+    }
+
     /// Blends premultiplied `c` into pixel `(x, y)` using composite `mode`.
     #[inline]
     pub(super) fn put_mode(&mut self, x: u32, y: u32, c: [f32; 4], mode: rune_core::BlendMode) {
