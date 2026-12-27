@@ -115,9 +115,10 @@ pub const LINUX_GAMMA: [f32; 2] = [1.02, 0.83];
 /// `HintedRgb`): GPUI's subpixel shader (gamma 1.8 DirectWrite ratios, enhanced contrast
 /// 0.5 scaled by light-on-dark) mapped through its alpha correction at coverage 0.5, the
 /// exponent that reproduces that alpha, the light-text end scaled by 1.15 (measured:
-/// the unscaled fit leaves dark-theme text too heavy against koko v1's refs) and the
-/// dark-text end by 0.95, fading with luma (measured with unhinted outlines: dark
-/// text on light grounds drew a touch light). Dark
+/// the unscaled fit leaves dark-theme text too heavy against koko v1's refs), the
+/// exponent's deviation from 1 scaled by 1.05 and the dark-text end by 0.965, fading
+/// with luma (both re-measured on a finer grid against koko v1's `7d6028d` refs:
+/// 16 text-dense frames, Δ8 mean 95.7256 -> 95.7560, 13/16 frames better). Dark
 /// text's edges lighten (gamma-incorrect-target blending), light text's gain ink
 /// (contrast), both far from Skia's Linux curve.
 const GPUI_EXPONENT: [(f32, f32); 5] = [
@@ -137,7 +138,7 @@ const GPUI_EXPONENT: [(f32, f32); 5] = [
             prev = (at, exp);
             base = prev.1;
         }
-        return base * (1.0 - 0.05 * (1.0 - luma));
+        return (1.0 + 1.05 * (base - 1.0)) * (1.0 - 0.035 * (1.0 - luma));
     }
     // DirectWrite masks already carry Skia's gamma for their text's luminance.
     let direct_write = matches!(mode, FontSmoothing::DirectWrite | FontSmoothing::ClearType) && windows;
